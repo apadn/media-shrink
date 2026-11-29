@@ -1,8 +1,8 @@
 services:
   media-shrink:
-    # build.sh 默认打出来的是 xdxy/media-shrink:latest
+    # build.sh 默认打出来的是 ghcr.io/apadn/media-shrink:latest
     # 想用别的前缀就设 IMAGE=<你的账号>/media-shrink:latest
-    image: ${IMAGE:-xdxy/media-shrink:latest}
+    image: ${IMAGE:-ghcr.io/apadn/media-shrink:latest}
     build:
       context: .
       args:

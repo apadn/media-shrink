@@ -41,7 +41,7 @@
 
 ## 快速开始
 
-镜像自行构建即可（linux/amd64，约 1.0 GB）。镜像名统一是 `xdxy/media-shrink`，构建脚本默认就打成这个名字；
+镜像自行构建即可（linux/amd64，约 1.0 GB）。镜像名统一是 `ghcr.io/apadn/media-shrink`，构建脚本默认就打成这个名字；
 换别的前缀（另一个 Docker Hub 账号、私有 Registry）用 `NS=你的账号 ./scripts/build.sh`。
 
 ### 方式一：直接运行（推荐）
@@ -61,7 +61,7 @@ docker run -d --name media-shrink --restart unless-stopped \
   -v /你的/影视目录:/media \
   -v /你的/appdata/media-shrink:/data \
   --device=/dev/dri:/dev/dri \
-  xdxy/media-shrink:latest
+  ghcr.io/apadn/media-shrink:latest
 ```
 
 打开 <http://localhost:8420> ；也可以直接 `http://localhost:8420/?scan=/media/movies` 一步进到某个目录的扫描结果（适合收藏成书签）。
@@ -513,7 +513,7 @@ docker run -d --name media-shrink --restart unless-stopped \
   -e ACCESS_TOKEN=换成一个长随机串 \
   -v /你的/影视目录:/media -v /你的/appdata/media-shrink:/data \
   --device=/dev/dri:/dev/dri \
-  xdxy/media-shrink:latest
+  ghcr.io/apadn/media-shrink:latest
 ```
 
 生成一个够强的令牌：`openssl rand -hex 24`（或 `python3 -c "import secrets;print(secrets.token_urlsafe(32))"`）。
@@ -612,15 +612,15 @@ media-shrink/
 ./scripts/build.sh              # 只构建（版本号 + latest 双标签）
 ./scripts/build.sh --tar        # 构建 + 导出 dist/media-shrink-<版本>-amd64.tar（包内同样双标签）+ sha256
 ./scripts/build.sh --push       # 构建 + 推送两个标签（先 docker login）
-NS=你的账号 ./scripts/build.sh  # 换仓库前缀（默认 xdxy）
+NS=ghcr.io/你的账号 ./scripts/build.sh  # 换仓库前缀（默认 ghcr.io/apadn）
 ```
 
-`NS` 默认 `xdxy`，镜像名就是 `xdxy/media-shrink:<版本>` 和 `xdxy/media-shrink:latest`；
-要换成别的前缀就显式传 `NS=你的账号`，不然推的时候会落到 `docker.io/library` 被拒。
+`NS` 默认 `ghcr.io/apadn`，镜像名就是 `ghcr.io/apadn/media-shrink:<版本>` 和 `ghcr.io/apadn/media-shrink:latest`；
+要换成别的前缀就显式传 `NS=ghcr.io/你的账号`。
 `NS` 传空会直接报错退出——镜像名不允许不带命名空间。
 
-> **镜像名固定为 `xdxy/media-shrink`，不要改。**
-> NAS（Unraid 等）的容器模板里写死的就是 `xdxy/media-shrink:latest`，改名后镜像对不上，
+> **镜像名固定为 `ghcr.io/apadn/media-shrink`，不要改。**
+> NAS（Unraid 等）的容器模板里写的也是 `ghcr.io/apadn/media-shrink:latest`，改名后镜像对不上，
 > 容器拉不起来，自动更新也会断掉。版本号往上走，命名空间和仓库名一直不变。
 
 ### 自动更新依赖镜像仓库
@@ -629,8 +629,8 @@ NAS 上的「检查更新」比的是**镜像仓库里 tag 的 digest**，不是
 所以想用自动更新，每次发版除了出包，还得把两个标签推上去：
 
 ```bash
-docker push xdxy/media-shrink:<版本>
-docker push xdxy/media-shrink:latest
+docker push ghcr.io/apadn/media-shrink:<版本>
+docker push ghcr.io/apadn/media-shrink:latest
 ```
 
 `latest` 必须跟着版本号一起推，且指向同一个镜像 ID；只推版本号的话，NAS 上停在
@@ -639,7 +639,7 @@ docker push xdxy/media-shrink:latest
 手动等价命令长这样（不推荐，容易漏标签）：
 
 ```bash
-NS=xdxy
+NS=ghcr.io/apadn
 docker build -t $NS/media-shrink:$VERSION -t $NS/media-shrink:latest .
 docker push $NS/media-shrink:$VERSION
 docker push $NS/media-shrink:latest
@@ -650,7 +650,7 @@ docker push $NS/media-shrink:latest
 本机是 x86_64，`docker build` 出来的就是 `linux/amd64`，普通 NAS / 服务器都能直接用。要同时出 arm64（树莓派、ARM 版 NAS）就换成 buildx：
 
 ```bash
-NS=xdxy
+NS=ghcr.io/apadn
 docker buildx build --platform linux/amd64,linux/arm64 \
   -t $NS/media-shrink:latest -t $NS/media-shrink:$VERSION --push .
 ```

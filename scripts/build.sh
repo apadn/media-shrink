@@ -11,7 +11,7 @@
 #   ./scripts/build.sh --tar --push    构建、导出、再推送
 #
 # 环境变量：
-#   NS          镜像仓库前缀（默认 xdxy），最终镜像名为 <NS>/media-shrink
+#   NS          镜像仓库前缀（默认 ghcr.io/apadn），最终镜像名为 <NS>/media-shrink
 #   APT_MIRROR  apt 源，默认 mirrors.ustc.edu.cn（海外可设 deb.debian.org）
 #   PIP_INDEX_URL  pip 源，默认 https://pypi.org/simple
 set -euo pipefail
@@ -29,13 +29,13 @@ usage() {
 版本号取自 app/config.py 的 APP_VERSION，构建后自动校验两个标签指向同一镜像。
 
 环境变量：
-  NS             镜像仓库前缀，默认 xdxy（镜像名 <NS>/media-shrink）
+  NS             镜像仓库前缀，默认 ghcr.io/apadn（镜像名 <NS>/media-shrink）
   APT_MIRROR     apt 源，默认 mirrors.ustc.edu.cn（海外可设 deb.debian.org）
   PIP_INDEX_URL  pip 源，默认 https://pypi.org/simple
 EOF
 }
 
-NS="${NS:-xdxy}"
+NS="${NS:-ghcr.io/apadn}"
 APT_MIRROR="${APT_MIRROR:-mirrors.ustc.edu.cn}"
 PIP_INDEX_URL="${PIP_INDEX_URL:-https://pypi.org/simple}"
 
@@ -57,9 +57,9 @@ if [ -z "$VERSION" ]; then
 fi
 
 # 镜像名必须带命名空间，且永远不要改：NAS（Unraid 等）的容器模板里写死的是
-# xdxy/media-shrink:latest，改名会导致拉不到镜像、自动更新失效。
+# ghcr.io/apadn/media-shrink:latest，改名会导致拉不到镜像、自动更新失效。
 if [ -z "$NS" ]; then
-  echo "NS 不能为空：镜像名必须是 <命名空间>/media-shrink（默认 xdxy）" >&2
+  echo "NS 不能为空：镜像名必须是 <命名空间>/media-shrink（默认 ghcr.io/apadn）" >&2
   exit 1
 fi
 IMAGE="$NS/media-shrink"
