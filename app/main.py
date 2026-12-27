@@ -342,6 +342,14 @@ async def list_jobs(rev: int | None = None):
     return {"rev": current, "changed": True, "jobs": manager.list_public(light=True)}
 
 
+@app.post("/api/jobs/cancel")
+async def cancel_jobs(req: PauseReq):
+    """取消一批任务（排队中 / 已暂停 / 运行中均可）。"""
+    if not req.job_ids:
+        raise HTTPException(400, "没有指定任务")
+    return await manager.cancel_many(req.job_ids)
+
+
 @app.post("/api/jobs/{job_id}/cancel")
 async def cancel_job(job_id: str):
     ok = await manager.cancel(job_id)

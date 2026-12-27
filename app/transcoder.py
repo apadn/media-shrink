@@ -562,20 +562,38 @@ class JobManager:
             return False
         if job.status in ("queued", "paused"):
             job.status = "canceled"
+            job.paused = False
             job.message = "已取消（未开始）"
             job.finished_at = time.time()
             self.touch()
             return True
         if job.status == "running" and job._proc:
+            was_paused = job.paused
             job.status = "canceled"
+            job.paused = False
             job.message = "正在取消…"
             self.touch()
             try:
+                # 被 SIGSTOP 冻住的进程收不到 SIGTERM，先解冻再终止
+                if was_paused:
+                    job._proc.send_signal(signal.SIGCONT)
                 job._proc.terminate()
             except ProcessLookupError:
                 pass
             return True
         return False
+
+    async def cancel_many(self, job_ids: list[str]) -> dict[str, Any]:
+        """取消一批任务（排队中 / 已暂停 / 运行中均可）。"""
+        results: list[dict[str, Any]] = []
+        for jid in job_ids:
+            ok = await self.cancel(jid)
+            results.append({"id": jid, "ok": ok, "message": "" if ok else "任务不存在或已结束"})
+        return {
+            "ok": bool(results) and all(r["ok"] for r in results),
+            "ok_count": sum(1 for r in results if r["ok"]),
+            "results": results,
+        }
 
     def pause(self, job_ids: list[str]) -> dict[str, Any]:
         """暂停一批任务。排队中的直接标 paused；正在跑的给 ffmpeg 发 SIGSTOP 冻住。
@@ -734,6 +752,12 @@ class JobManager:
         job.size_before = media["size"]
 
         cmd, meta = build_command(job, media)
+        if job.status == "canceled":
+            # 探测/拼命令期间被取消，别再启动 ffmpeg
+            job.finished_at = time.time()
+            release_output_path(job.out)
+            self.touch()
+            return
         job.cmd_preview = " ".join(_quote(c) for c in cmd)
         job.status = "running"
         job.started_at = time.time()

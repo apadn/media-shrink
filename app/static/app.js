@@ -1039,13 +1039,16 @@ function renderJobs() {
   const done = S.jobs.filter((j) => j.status === 'done').length;
   $('#jobStats').textContent = `· ${S.jobs.length} 个 · 进行中 ${running} · 完成 ${done}`;
 
-  // 批量暂停 / 继续：只要有排队或运行中的任务就显示「暂停全部」；有暂停的就显示「继续全部」
+  // 批量暂停 / 继续 / 取消：有排队或运行中的任务显示「暂停全部」；有暂停的显示「继续全部」；有未结束的显示「取消全部」
   const pausable = S.jobs.filter((j) => j.status === 'queued' || (j.status === 'running' && !j.paused)).length;
   const resumable = S.jobs.filter((j) => j.status === 'paused' || (j.status === 'running' && j.paused)).length;
+  const cancelable = S.jobs.filter(isCancelable).length;
   const bp = $('#srcBulkPause');
   const br = $('#srcBulkResume');
+  const bc = $('#srcBulkCancel');
   if (bp) { bp.hidden = pausable === 0; bp.textContent = `暂停全部（${pausable}）`; }
   if (br) { br.hidden = resumable === 0; br.textContent = `继续全部（${resumable}）`; }
+  if (bc) { bc.hidden = cancelable === 0; bc.textContent = `取消全部（${cancelable}）`; }
 
   const pending = S.jobs.filter((j) => j.status === 'done' && !j.source_action);
   const bulkRename = $('#srcBulkRename');
@@ -1090,8 +1093,8 @@ function renderJobs() {
         <span class="job-meta">${esc(meta.join(' · '))}</span>
         <span class="job-status ${esc(j.status)}">${statusLabel(j)}</span>
         ${pauseBtn}${resumeBtn}
-        ${j.status === 'running' || j.status === 'queued'
-          ? `<button class="ghost mini-btn" data-cancel="${esc(j.id)}">取消</button>` : ''}
+        ${isCancelable(j)
+          ? `<button class="ghost mini-btn danger-ghost" data-cancel="${esc(j.id)}">取消</button>` : ''}
       </div>
       <div class="bar ${cls}"><i style="width:${pct}%"></i></div>
       <div class="job-msg ${j.status === 'failed' ? 'err' : ''}">${esc(j.message || '')}</div>
@@ -1105,8 +1108,14 @@ function renderJobs() {
 function hideBulkPause() {
   const bp = $('#srcBulkPause');
   const br = $('#srcBulkResume');
+  const bc = $('#srcBulkCancel');
   if (bp) bp.hidden = true;
   if (br) br.hidden = true;
+  if (bc) bc.hidden = true;
+}
+
+function isCancelable(j) {
+  return j.status === 'queued' || j.status === 'paused' || j.status === 'running';
 }
 
 function oldSuffix() { return S.cfg?.source_old_suffix || '.old'; }
@@ -1168,6 +1177,19 @@ function pauseJobs(ids) {
       if (bad.length) toast(bad[0].message, true);
       else toast(`已暂停 ${r.ok_count} 个任务`);
       pollJobs();
+    })
+    .catch((err) => toast(err.message, true));
+}
+
+function cancelJobs(ids) {
+  if (!ids.length) return toast('没有可取消的任务', true);
+  return api('/api/jobs/cancel', 'POST', { job_ids: ids })
+    .then((r) => {
+      if (!r.ok_count) return toast('任务不存在或已结束', true);
+      toast(ids.length === 1 ? '已发送取消请求' : `已取消 ${r.ok_count} 个任务`);
+      pollJobs();
+      // 取消后尽快拉一次，让正在跑的任务尽快显示为已取消
+      setTimeout(pollJobs, 600);
     })
     .catch((err) => toast(err.message, true));
 }
@@ -1627,6 +1649,14 @@ function bindEvents() {
     if (!ids.length) return toast('没有可暂停的任务', true);
     pauseJobs(ids);
   });
+  $('#srcBulkCancel').addEventListener('click', () => {
+    const ids = S.jobs.filter(isCancelable).map((j) => j.id);
+    if (!ids.length) return toast('没有可取消的任务', true);
+    const running = S.jobs.filter((j) => j.status === 'running').length;
+    const tip = running ? `，正在转码的 ${running} 个任务进度会丢失` : '';
+    if (!confirm(`取消全部 ${ids.length} 个未结束的任务${tip}？`)) return;
+    cancelJobs(ids);
+  });
   $('#srcBulkResume').addEventListener('click', () => {
     const ids = S.jobs.filter((j) => j.status === 'paused' || (j.status === 'running' && j.paused)).map((j) => j.id);
     if (!ids.length) return toast('没有可继续的任务', true);
@@ -1704,12 +1734,8 @@ function bindEvents() {
       return;
     }
     const btn = e.target.closest('[data-cancel]');
-    if (!btn) return;
-    try {
-      await api(`/api/jobs/${btn.dataset.cancel}/cancel`, 'POST');
-      toast('已发送取消请求');
-      pollJobs();
-    } catch (err) { toast(err.message, true); }
+    if (!btn || btn.disabled) return;
+    cancelJobs([btn.dataset.cancel]);
   });
 
   $('#browserPick').addEventListener('click', () => {

@@ -298,7 +298,7 @@ Linux 下 ffmpeg 走 VAAPI（`hevc_vaapi`）。AV1 编码需要 RDNA3 及以上�
    - 手动配置：把这一行的预设换成「手动配置」，就能单独给这个文件调编码 / CRF / 码率 / 速度 / 分辨率 / 位深
    - 单独换预设
 5. **点「开始压缩」** —— 弹出汇总（体积变化、编码器、音轨数量、字幕数量、输出格式），确认后入队
-6. 底部任务队列实时显示进度、速度、剩余时间，可随时取消
+6. 底部任务队列实时显示进度、速度、剩余时间，可随时取消单个任务或「取消全部」（暂停中的任务也能直接取消）
 
 默认输出到源文件同目录，文件名加 `_compressed` 后缀，**绝不会覆盖源文件**；删不删源文件由你在压缩完成后逐个决定。
 
@@ -672,7 +672,8 @@ POST 一律要 `Content-Type: application/json`。
 | GET | `/api/history` | 转码历史：`?q=<关键词>&limit=100&offset=0`，返回 `{total, items, stats}` |
 | POST | `/api/history/clear` | 清空转码历史（清掉后失去「已转过」的判断依据） |
 | GET | `/api/health` | 健康检查（无需令牌） |
-| POST | `/api/jobs/{id}/cancel` | 取消任务 |
+| POST | `/api/jobs/{id}/cancel` | 取消单个任务（排队中 / 已暂停 / 运行中） |
+| POST | `/api/jobs/cancel` | 批量取消：`{job_ids}`，返回 `{ok, ok_count, results}` |
 | POST | `/api/jobs/source` | 处理源文件：`{job_ids, action: keep/rename/delete, confirm}`；删除必须 `confirm=true` |
 | POST | `/api/jobs/rename-output` | 把输出改回源文件名：`{job_ids}`；仅当源文件已删除或已改名归档时可执行 |
 
